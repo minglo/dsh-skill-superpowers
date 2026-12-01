@@ -105,6 +105,9 @@ in-turn block on a child is the same mistake, whether it is `sleep`, `wait_agent
 `job_output` with `wait: true`, or re-checking `list_agents`. Ending the turn is
 not a progress report, not a stop, and not going offline; the settlement notice
 starts the next turn. Ending the turn costs nothing; the child's result arrives on its own.
+The one exception is a Team role below the root, which keeps its turn open with
+`wait_agent` because ending the turn would release it; see
+[Inbox waiting and completion](#inbox-waiting-and-completion).
 
 #### Discovery and messaging
 
@@ -138,6 +141,19 @@ cannot proceed without the reply, and there is no turn to end. A dispatched
 child is not that case — pending input reaches a busy agent at its next step and
 wakes an idle one, so waiting adds only the block.
 
+**Team role exception.** A teammate below the root is a local subagent
+activation, and an activation settles and releases its Agent as soon as it is
+idle with no pending inbox input. The completion notice is delivered only to a
+resident direct parent; an offline parent is not resumed and the notice is
+dropped. A teammate that dispatches a child and ends its turn is therefore
+released before the child finishes, and it never sees the result. A teammate
+that must receive a child's result keeps its own turn open with `wait_agent`
+until the notice arrives, then continues. Call it in a loop: each wait covers at
+most one hour, and a timeout means no input yet, not completion. The root Lead
+is unaffected — it stays resident and receives the notice after ending its turn.
+This exception is about Team roles staying alive, not about ordinary root
+delegation, whose lifecycle is unchanged.
+
 #### Result delivery and turn completion
 
 The `subagent` and `subagent_fork` creation receipts confirm startup, not the
@@ -146,6 +162,11 @@ ready children. When only child results remain, end the turn. The completion
 notice is delivered to the parent and wakes an idle but open parent Session;
 ending the turn does not cut off result delivery. Ending a turn does not close
 the Session; only a closed Session or a torn-down tree loses the notice.
+
+This end-the-turn rule applies to the root Lead. A Team role below the root
+cannot use it: ending its turn releases the role before its child finishes, and
+the completion notice is dropped. That role keeps its turn open with
+`wait_agent` instead; see [Inbox waiting and completion](#inbox-waiting-and-completion).
 
 A completion notice carries the child's stop reason: `completed`, `error`,
 `max-tokens`, `refusal`, or `aborted`. Only `completed` means the child turn
@@ -356,10 +377,12 @@ automatically release ownership.
 After changing a task, explicitly message any agent that needs to act on the
 update. Task changes neither deliver a message nor wake an idle agent.
 
-The root agent obtains the deliveries required for its final answer and keeps the
+The root Lead obtains the deliveries required for its final answer and keeps the
 final report consistent with the board and actual artifacts. This work advances
 through completion notices and batch acceptance, not by keeping one turn running:
-end the turn and let the notices resume it.
+end the turn and let the notices resume it. A teammate below the root follows
+the Team role exception instead: it must keep its turn open with `wait_agent`
+while it waits for a child it dispatched.
 
 #### Shared work items and batch coordination
 
@@ -401,6 +424,8 @@ Run each batch through this cycle:
    follow-up tasks whose dependencies have been satisfied.
 3. **Yield the turn.** When no other work can advance and only child results
    remain, end the turn. Completion notices wake the parent when results arrive.
+   A Team role below the root yields only after the children it must hear from
+   have reported; otherwise it keeps its turn open with `wait_agent`.
 4. **Accept.** Read each completion notice belonging to the batch; when the
    notice omits closing text, read the child message standing in for it. Check
    commits, files, tests, reports, and the ledger against acceptance criteria.
@@ -409,7 +434,9 @@ Run each batch through this cycle:
    disabled, update the plan ledger and report instead.
 6. **Start the next batch.** After acceptance and synchronization, dispatch tasks
    whose dependencies are now satisfied. If no new work is executable, end the
-   turn and let the remaining notices resume it.
+   turn and let the remaining notices resume it. The root Lead ends the turn
+   here; a teammate that is still owed a child's result keeps its turn open with
+   `wait_agent` instead.
 
 The board is a shared durable record; not every entry must be written by the root.
 Implementers can claim and complete tasks, and other members can update entries
@@ -598,7 +625,14 @@ ordinary child's result is left, end your turn; the notice starts the next one.
 `job_kill` are for collecting, listing, and cancelling work — not for watching
 it.
 
+The exception is a Team role below the root: its activation ends when its turn
+ends, so it keeps the turn open with `wait_agent` until the child's notice
+arrives. Root delegation and non-Team subagent lifecycle are unchanged.
+
 `wait_agent` answers one question — is there new input for me right now? — and
 reports only `timedOut`. Use it when you asked for a message and the next step
 cannot proceed without the reply; it is not a wait for another agent's status or
-a Team task change, and it must not become a busy-polling loop.
+a Team task change, and it must not become a busy-polling loop. The Team role
+exception above is the only case that requires repeated waits: the role is not
+polling for status, it is keeping itself resident so the runtime can deliver the
+notice.
