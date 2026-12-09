@@ -19,7 +19,7 @@ source for both.
 | Dispatch a subagent (`Task`, `Subagent`) | Use `subagent` for a fresh, isolated child or `subagent_fork` when the child must inherit this conversation. Use `workflow` for large planned fan-outs. When the root Session enables Agent Teams, coordinate that same subagent tree through `team_task_*`; Team does not provide another creation path. |
 | Ask your human partner a question | `ask_user_question` |
 | Present a plan for approval | dsh plan mode — `exit_plan_mode` hands the plan to your human partner |
-| Track a long-running objective | `create_goal`, `get_goal`, `update_goal`; for human-pause authority and confirmation, see [Goals and human pause](#goals-and-human-pause). |
+| Track a long-running objective | `create_goal`, `get_goal`, `update_goal`; for creation, lifecycle transitions, and human authority, see [Goal lifecycle and human authority](#goal-lifecycle-and-human-authority). |
 
 ## Skills
 
@@ -495,13 +495,43 @@ Workflow and Ralph remain independent execution surfaces. Their presence does
 not imply that Team is enabled, and Team mode does not move their orchestration
 onto the shared board automatically.
 
-## Goals and human pause
+## Goal lifecycle and human authority
 
 Only `phase: "active"` and `activation: "armed"` goals continue automatically.
-The goal tools' returned state is authoritative: narrating completion, blockage,
-or pause changes neither the goal phase nor its activation. To close a goal, read
-its latest state, call the appropriate `update_goal` transition, and verify the
-result.
+The goal tools' returned state is authoritative: narrating creation, completion,
+blockage, or pause changes neither the goal phase nor its activation. To close a
+goal, read its latest state, call the appropriate `update_goal` transition, and
+verify the result.
+
+### Create or change a goal
+
+`get_goal` reads the current goal. `create_goal` creates one only when the calling
+agent is a runtime root and its current open turn contains a `user/message` whose
+`source.kind === "user"`. The `update_goal` actions `edit`, `pause`, and `resume`
+also require direct-human authority, subject to their own state rules. A subagent
+cannot create a goal even if its prompt quotes a human request or it receives the
+request through `send_message`.
+
+A choice submitted through `ask_user_question` can approve the selected work, but
+it does not grant goal-lifecycle authority. A blocking question returns the answer
+as an ordinary `tool/result`. A late answer to a timed question arrives as a
+`user/message` with `source.kind: "user-question-reply"`, not `"user"`. Neither
+form satisfies `create_goal` or the other direct-human operations.
+
+Authority depends on the events in the current open turn, not on whether the model
+has just interacted with the user. A turn triggered by `agent-message`,
+`subagent-settled`, a schedule, or a goal round does not gain direct-human
+authority by subsequently asking a question. Moving `create_goal` before the
+question does not help either: without a `source.kind === "user"` message in the
+current open turn, the call is unauthorized regardless of call order.
+
+If `create_goal` is rejected, no goal has been created. Do not retry the same
+unauthorized call, do not claim that automatic goal continuation is active, and
+do not treat this authorization rejection as a tool malfunction. When the human
+has approved the work itself, continue through an ordinary plan, Todo, Team task,
+and report without a goal. If automatic goal continuation is genuinely required,
+explain that a new direct human instruction in the runtime-root Session is needed.
+Do not use `blocked`: no goal exists to block.
 
 ### Complete or block a goal
 
