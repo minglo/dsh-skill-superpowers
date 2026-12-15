@@ -47,7 +47,7 @@
     "access": "public"
   },
   "engines": {
-    "node": ">=24"
+    "node": "^24.22.3 || >=26.13.1"
   },
   "scripts": {
     "test": "node tests/test-plugin.mjs",
@@ -70,9 +70,9 @@
     "synced": "2026-11-09"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-skill": ">=0.0.1-rc.1 <0.3.0-0"
+    "@deepseek-ai/dsh-skill": ">=0.2.0-rc.1 <0.4.0-0"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-skill": ">=0.0.1-rc.1 <0.3.0-0"
+    "@deepseek-ai/dsh-skill": ">=0.2.0-rc.1 <0.4.0-0"
   }
 }

@@ -13,10 +13,10 @@ const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 // Fail once, clearly, instead of three times confusingly.
 //
 // The plugin itself only touches `node:fs` and the skill registry, so it has no
-// hard runtime floor beyond what dsh requires. The declared floor is Node 24
-// (`engines`) because that is the version this suite is run and verified
-// against — npm reports "Unsupported engine" below it, so complaining here too
-// keeps the two from disagreeing.
+// hard runtime floor beyond what dsh requires. `engines` mirrors dsh's own
+// range (`^24.22.3 || >=26.13.1` on 0.3.0) because that is the version this
+// suite is run and verified against — npm reports "Unsupported engine" below
+// it, so complaining here too keeps the two from disagreeing.
 const REQUIRED_NODE_MAJOR = 24
 const nodeMajor = Number(process.versions.node.split('.')[0])
 if (nodeMajor < REQUIRED_NODE_MAJOR) {
@@ -86,15 +86,15 @@ test('package.json records the dsh bundle, the widened peer range and upstream p
   assert.ok(pkg.files.includes('references'), 'references ship with the package')
 
   // The peer range deliberately spans the prerelease line; dsh validates peers
-  // with includePrerelease, under which one range covers 0.0/0.1/0.2.
+  // with includePrerelease, under which one range covers 0.2/0.3.
   //
   // The registry is the only dsh package this plugin needs: skills are
   // registered through `ctx.skills.register`, so no skill-provider package has
   // to resolve from the profile. That is what makes one code path work on the
   // CLI, Web and Desktop builds alike.
-  assert.equal(pkg.peerDependencies['@deepseek-ai/dsh-skill'], '>=0.0.1-rc.1 <0.3.0-0')
+  assert.equal(pkg.peerDependencies['@deepseek-ai/dsh-skill'], '>=0.2.0-rc.1 <0.4.0-0')
   assert.equal(pkg.peerDependenciesMeta, undefined, 'the registry peer is required, not optional')
-  assert.equal(pkg.devDependencies['@deepseek-ai/dsh-skill'], '>=0.0.1-rc.1 <0.3.0-0')
+  assert.equal(pkg.devDependencies['@deepseek-ai/dsh-skill'], '>=0.2.0-rc.1 <0.4.0-0')
   for (const field of ['peerDependencies', 'devDependencies', 'dependencies']) {
     const names = Object.keys(pkg[field] ?? {})
     const stray = names.filter((entry) => entry !== '@deepseek-ai/dsh-skill')
@@ -137,7 +137,6 @@ test('every registered skill is a complete definition the registry accepts', asy
     // resourceBase must point at the skill directory so relative resources resolve.
     assert.equal(skill.resourceBase.kind, 'directory')
     assert.ok(skill.resourceBase.path.endsWith(skill.name), `${skill.name} resourceBase`)
-    assert.ok(skill.path.endsWith(join(skill.name, 'SKILL.md')), `${skill.name} path`)
   }
 })
 

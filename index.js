@@ -211,7 +211,6 @@ function readSkills(skillsDir, providerName, logger) {
       // Relative references (`references/…`, `scripts/…`) resolve against the
       // bundle directory, exactly as they did through the filesystem provider.
       resourceBase: { kind: 'directory', path: skillDir },
-      path: skillFile,
       content: parsed.body,
     })
   }

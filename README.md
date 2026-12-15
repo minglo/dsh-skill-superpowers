@@ -22,11 +22,11 @@
 
 ## 安装
 
-前置条件：可用的 dsh（`dsh plugin` 在 `PATH` 中）以及 **Node 24 或更高版本**。
+前置条件：可用的 dsh（`dsh plugin` 在 `PATH` 中）以及满足 `engines` 的 Node 版本。
 
-硬性下限其实是 Node 22：dsh 自身在启动时需要 `Promise.withResolvers`，本包不自带
-这个门槛，只是跟随 dsh。本包只在 Node 24 上验证，因此 `engines` 就写 `>=24` ——
-只承诺实际测过的版本。
+Node 门槛跟随 dsh 本身：0.3.0 起 dsh 要求 `^24.22.3 || >=26.13.1`，本包的
+`engines` 镜像同一范围。本包自身只依赖 `node:fs` 与技能注册表，对 Node 的技术
+下限更低，但只承诺实际测过的版本，故不另设下限。
 
 ## 技能优先级与刷新时机
 
@@ -70,13 +70,14 @@ npm install dsh-skill-superpowers        # pnpm add / yarn add 同理
 
 ```bash
 dsh --profile web --dump-config | grep -A10 'id: superpowers'
-dsh --profile web headless "用一句话回答：你有 superpowers 吗？并说出两个技能名。"
+dsh plugin --profile headless add dsh-skill-superpowers
+dsh headless "用一句话回答：你有 superpowers 吗？并说出两个技能名。"
 ```
 
 然后在会话里试：
 
 ```bash
-dsh --profile web headless "我们做一个 react todo list"
+dsh headless "我们做一个 react todo list"
 ```
 
 最先发生的应当是 `brainstorming` 技能被加载 —— 早于任何代码。
