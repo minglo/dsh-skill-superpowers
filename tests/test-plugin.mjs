@@ -180,6 +180,29 @@ test('the bootstrap carries the marker, the body and the tool mapping', async ()
   assert.ok(!/^---/m.test(text.split('\n').slice(0, 12).join('\n')))
 })
 
+test('the bootstrap explains goal creation authority and question-answer limits', async () => {
+  const { sections } = await mount()
+  const text = sections[0].text().replace(/\s+/g, ' ')
+  // Smoke-check the model-facing contract. Consumer-scenario review proves
+  // whether the guidance actually resolves the observed unauthorized call.
+  const required = [
+    'Goal lifecycle and human authority',
+    'Create or change a goal',
+    'create_goal',
+    'source.kind === "user"',
+    'ask_user_question',
+    'tool/result',
+    'user-question-reply',
+    'agent-message',
+    'subagent-settled',
+    'does not grant goal-lifecycle authority',
+    'Do not retry the same unauthorized call',
+  ]
+  for (const marker of required) {
+    assert.ok(text.includes(marker), `bootstrap is missing goal authority guidance: ${marker}`)
+  }
+})
+
 test('the bootstrap body comes from the vendored skills root', async () => {
   const { sections } = await mount()
   const text = sections[0].text()
