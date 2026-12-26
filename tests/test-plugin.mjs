@@ -86,15 +86,15 @@ test('package.json records the dsh bundle, the widened peer range and upstream p
   assert.ok(pkg.files.includes('references'), 'references ship with the package')
 
   // The peer range deliberately spans the prerelease line; dsh validates peers
-  // with includePrerelease, under which one range covers 0.2/0.3.
+  // with includePrerelease, under which one range covers 0.2/0.3/0.4.
   //
   // The registry is the only dsh package this plugin needs: skills are
   // registered through `ctx.skills.register`, so no skill-provider package has
   // to resolve from the profile. That is what makes one code path work on the
   // CLI, Web and Desktop builds alike.
-  assert.equal(pkg.peerDependencies['@deepseek-ai/dsh-skill'], '>=0.2.0-rc.1 <0.4.0-0')
+  assert.equal(pkg.peerDependencies['@deepseek-ai/dsh-skill'], '>=0.2.0-rc.1 <0.5.0-0')
   assert.equal(pkg.peerDependenciesMeta, undefined, 'the registry peer is required, not optional')
-  assert.equal(pkg.devDependencies['@deepseek-ai/dsh-skill'], '>=0.2.0-rc.1 <0.4.0-0')
+  assert.equal(pkg.devDependencies['@deepseek-ai/dsh-skill'], '>=0.2.0-rc.1 <0.5.0-0')
   for (const field of ['peerDependencies', 'devDependencies', 'dependencies']) {
     const names = Object.keys(pkg[field] ?? {})
     const stray = names.filter((entry) => entry !== '@deepseek-ai/dsh-skill')
